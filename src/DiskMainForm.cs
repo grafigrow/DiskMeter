@@ -106,11 +106,14 @@ namespace DiskMeter
             header.Controls.Add(lblTitle);
 
             lblSubtitle = new Label();
-            lblSubtitle.Text = "Pick Downloads, a folder, or Drive C: to visualize space & find safe duplicates (100% offline).";
+            lblSubtitle.Text = "Pick Downloads, a folder, or Drive C: to visualize space & find safe duplicates.";
             lblSubtitle.Font = new Font("Segoe UI", 9f);
             lblSubtitle.ForeColor = Cyan;
-            lblSubtitle.AutoSize = true;
-            lblSubtitle.Location = new Point(S(20), S(40));
+            lblSubtitle.AutoSize = false;
+            lblSubtitle.AutoEllipsis = true;
+            lblSubtitle.Location = new Point(S(20), S(42));
+            lblSubtitle.Size = new Size(S(430), S(22));
+            lblSubtitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             header.Controls.Add(lblSubtitle);
 
             int btnY = S(18);
@@ -152,15 +155,15 @@ namespace DiskMeter
             Controls.Add(tabBar);
 
             tabSpace = MakeTabButton("Space Breakdown", S(20), true);
-            tabDupes = MakeTabButton("Duplicate Finder (0)", S(190), false);
-            tabLargest = MakeTabButton("Largest Files (0)", S(376), false);
+            tabDupes = MakeTabButton("Duplicate Finder (0)", S(182), false);
+            tabLargest = MakeTabButton("Largest Files (0)", S(344), false);
 
             chkTaskbarStrip = new CheckBox();
             chkTaskbarStrip.Text = "Taskbar Free-Space Strip";
             chkTaskbarStrip.ForeColor = Color.FromArgb(199, 208, 216);
             chkTaskbarStrip.AutoSize = true;
             chkTaskbarStrip.Checked = settings.ShowTaskbarStrip;
-            chkTaskbarStrip.Location = new Point(S(590), S(11));
+            chkTaskbarStrip.Location = new Point(S(560), S(12));
             chkTaskbarStrip.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             chkTaskbarStrip.CheckedChanged += (s, e) =>
             {
@@ -175,7 +178,7 @@ namespace DiskMeter
             chkLowAlert.ForeColor = Color.FromArgb(199, 208, 216);
             chkLowAlert.AutoSize = true;
             chkLowAlert.Checked = settings.ShowLowSpaceAlert;
-            chkLowAlert.Location = new Point(S(790), S(11));
+            chkLowAlert.Location = new Point(S(785), S(12));
             chkLowAlert.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             chkLowAlert.CheckedChanged += (s, e) =>
             {
@@ -220,8 +223,12 @@ namespace DiskMeter
             host.Padding = new Padding(S(20), S(6), S(20), S(10));
             Controls.Add(host);
 
-            // Control docking order matters in WinForms: Dock.Fill goes first in Controls or BringToFront.
+            // Correct WinForms dock Z-order: Fill first (BringToFront), then inner top bars -> outer top header.
             host.BringToFront();
+            Controls.SetChildIndex(tabBar, 1);
+            Controls.SetChildIndex(drivesPanel, 2);
+            Controls.SetChildIndex(header, 3);
+            Controls.SetChildIndex(footer, 4);
 
             BuildSpacePanel(host);
             BuildDupesPanel(host);
@@ -382,7 +389,7 @@ namespace DiskMeter
 
         private Button MakeTabButton(string text, int x, bool active)
         {
-            Button b = MakeButton(text, x, S(6), S(178), S(32), active ? PanelDark : BgDark, active ? Cyan : Color.FromArgb(160, 170, 185));
+            Button b = MakeButton(text, x, S(6), S(156), S(32), active ? PanelDark : BgDark, active ? Cyan : Color.FromArgb(160, 170, 185));
             b.Font = new Font("Segoe UI", 9.5f, active ? FontStyle.Bold : FontStyle.Regular);
             return b;
         }

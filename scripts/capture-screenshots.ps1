@@ -137,13 +137,13 @@ if ($mainWins.Count -gt 0) {
     Start-Sleep -Milliseconds 300
     Save-FullScreen "01-space-breakdown.png"
 
-    # Click Duplicate Finder tab button
-    [DiskCapHelper]::LeftClick($mx + 260, $my + 195)
+    # Click Duplicate Finder tab button (header=74, drives=74, titlebar~32 -> tab bar Y ~201)
+    [DiskCapHelper]::LeftClick($mx + 260, $my + 201)
     Start-Sleep -Milliseconds 600
     Save-FullScreen "02-duplicate-finder.png"
 
     # Click Largest Files tab button
-    [DiskCapHelper]::LeftClick($mx + 445, $my + 195)
+    [DiskCapHelper]::LeftClick($mx + 422, $my + 201)
     Start-Sleep -Milliseconds 600
     Save-FullScreen "03-largest-files.png"
 }
