@@ -50,6 +50,7 @@ namespace DiskMeter
         private DiskScanResult currentResult;
         private BackgroundWorker scanWorker;
         private volatile bool cancelRequested;
+        private bool isPopulating = false;
 
         private static readonly Color BgDark = Color.FromArgb(14, 20, 27);
         private static readonly Color PanelDark = Color.FromArgb(24, 28, 36);
@@ -276,6 +277,7 @@ namespace DiskMeter
             lvFolders.Columns.Add("Path", S(290));
             lvFolders.DoubleClick += (s, e) => OpenSelectedFolderFromListView(lvFolders, 4);
             panelSpace.Controls.Add(lvFolders);
+            IntPtr hFolders = lvFolders.Handle;
 
             btnOpenFolderSpace = MakeButton("Open Selected Folder", 0, S(422), S(175), S(32), CardDark, Color.White);
             btnOpenFolderSpace.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -321,8 +323,9 @@ namespace DiskMeter
             lvDupes.Columns.Add("Size", S(95));
             lvDupes.Columns.Add("Modified", S(130));
             lvDupes.Columns.Add("Location", S(305));
-            lvDupes.ItemChecked += (s, e) => UpdateDupeButtonLabel();
+            lvDupes.ItemChecked += (s, e) => { if (!isPopulating) UpdateDupeButtonLabel(); };
             panelDupes.Controls.Add(lvDupes);
+            IntPtr hDupes = lvDupes.Handle;
 
             btnAutoSelectDupes = MakeButton("Auto-Select Extra Copies (Keep Oldest)", 0, S(422), S(270), S(32), Color.FromArgb(37, 99, 235), Color.White);
             btnAutoSelectDupes.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -360,6 +363,7 @@ namespace DiskMeter
             lvLargest.Columns.Add("Folder", S(410));
             lvLargest.DoubleClick += (s, e) => OpenSelectedFolderFromListView(lvLargest, 3);
             panelLargest.Controls.Add(lvLargest);
+            IntPtr hLargest = lvLargest.Handle;
 
             btnOpenFolderLargest = MakeButton("Open Containing Folder", 0, S(422), S(185), S(32), CardDark, Color.White);
             btnOpenFolderLargest.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -631,32 +635,40 @@ namespace DiskMeter
             }
             lvFolders.EndUpdate();
 
-            // Populate Duplicate Groups
+            // Populate Duplicate Groups cleanly without lazy-handle ItemChecked races
+            isPopulating = true;
             lvDupes.BeginUpdate();
-            lvDupes.Items.Clear();
-            int groupIndex = 0;
-            foreach (DuplicateGroup g in currentResult.DuplicateGroups)
+            try
             {
-                groupIndex++;
-                for (int i = 0; i < g.Files.Count; i++)
+                lvDupes.Items.Clear();
+                int groupIndex = 0;
+                foreach (DuplicateGroup g in currentResult.DuplicateGroups)
                 {
-                    FileUsageEntry fe = g.Files[i];
-                    bool isOriginal = (i == 0);
-                    string badge = isOriginal
-                        ? string.Format("#{0} Original (Keep)", groupIndex)
-                        : string.Format("#{0} Duplicate", groupIndex);
-                    ListViewItem item = new ListViewItem(badge);
-                    item.SubItems.Add(fe.Name);
-                    item.SubItems.Add(DiskFormatter.FormatBytes(fe.Bytes));
-                    item.SubItems.Add(fe.LastWriteTime.ToString("yyyy-MM-dd HH:mm"));
-                    item.SubItems.Add(fe.FullPath);
-                    item.Tag = fe;
-                    item.ForeColor = isOriginal ? Emerald : Amber;
-                    item.Checked = !isOriginal;
-                    lvDupes.Items.Add(item);
+                    groupIndex++;
+                    for (int i = 0; i < g.Files.Count; i++)
+                    {
+                        FileUsageEntry fe = g.Files[i];
+                        bool isOriginal = (i == 0);
+                        string badge = isOriginal
+                            ? string.Format("#{0} Original (Keep)", groupIndex)
+                            : string.Format("#{0} Duplicate", groupIndex);
+                        ListViewItem item = new ListViewItem(badge);
+                        item.SubItems.Add(fe.Name);
+                        item.SubItems.Add(DiskFormatter.FormatBytes(fe.Bytes));
+                        item.SubItems.Add(fe.LastWriteTime.ToString("yyyy-MM-dd HH:mm"));
+                        item.SubItems.Add(fe.FullPath);
+                        item.Tag = fe;
+                        item.ForeColor = isOriginal ? Emerald : Amber;
+                        lvDupes.Items.Add(item);
+                        item.Checked = !isOriginal;
+                    }
                 }
             }
-            lvDupes.EndUpdate();
+            finally
+            {
+                lvDupes.EndUpdate();
+                isPopulating = false;
+            }
 
             // Populate Largest Files
             lvLargest.BeginUpdate();
@@ -699,9 +711,18 @@ namespace DiskMeter
 
         private void AutoSelectExtraDuplicates()
         {
-            foreach (ListViewItem item in lvDupes.Items)
+            isPopulating = true;
+            try
             {
-                item.Checked = item.Text.IndexOf("Duplicate", StringComparison.OrdinalIgnoreCase) >= 0;
+                foreach (ListViewItem item in lvDupes.Items)
+                {
+                    if (item == null) continue;
+                    item.Checked = item.Text.IndexOf("Duplicate", StringComparison.OrdinalIgnoreCase) >= 0;
+                }
+            }
+            finally
+            {
+                isPopulating = false;
             }
             UpdateDupeButtonLabel();
         }
@@ -713,7 +734,7 @@ namespace DiskMeter
             long bytes = 0;
             foreach (ListViewItem item in lvDupes.Items)
             {
-                if (item.Checked)
+                if (item != null && item.Checked)
                 {
                     count++;
                     FileUsageEntry f = item.Tag as FileUsageEntry;
@@ -731,7 +752,7 @@ namespace DiskMeter
 
             foreach (ListViewItem item in lv.Items)
             {
-                if (!item.Checked) continue;
+                if (item == null || !item.Checked) continue;
                 FileUsageEntry f = item.Tag as FileUsageEntry;
                 if (f != null && File.Exists(f.FullPath))
                 {
