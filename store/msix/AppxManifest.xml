@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- AppxManifest.xml — DiskMeter by GrafiGrow -->
-<!-- PLACEHOLDER: Identity Name below is NOT yet reserved. Before packing, reserve -->
-<!-- "DiskMeter by GrafiGrow" in Partner Center and replace the Name with the -->
-<!-- exact Package/Identity/Name Partner Center gives you (expected form: -->
-<!-- "Grafigrow.DiskMeterbyGrafiGrow"). Do NOT upload with this placeholder. -->
+<!-- VERIFIED against Partner Center reservation (2026-12-07): -->
+<!--   Store ID: 9NT7ZDZZVVDZ -->
+<!--   Package/Identity/Name: Grafigrow.DiskMeterbyGrafiGrow -->
+<!--   Package/Identity/Publisher: CN=E50B39C4-8452-4092-B79E-38E3241AF382 -->
+<!--   PFN: Grafigrow.DiskMeterbyGrafiGrow_qcnjprgy2nz20 -->
 <!-- Publisher below is the real GrafiGrow publisher ID. Version must end in .0. -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
